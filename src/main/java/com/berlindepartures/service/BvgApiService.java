@@ -1,15 +1,18 @@
 package com.berlindepartures.service;
 
 import com.berlindepartures.model.Departure;
+import com.berlindepartures.model.Station;
 import com.berlindepartures.model.TransportMode;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,12 +25,27 @@ public class BvgApiService implements DepartureService {
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Override
+    public List<Station> searchStations(String query) throws IOException, InterruptedException {
+        String encodedQuery = URLEncoder.encode(query, StandardCharsets.UTF_8);
+        String url = BASE_URL + "/locations?query=" + encodedQuery + "&results=5&addresses=false&poi=false";
+        JsonNode root = fetchJson(url);
+
+        List<Station> stations = new ArrayList<>();
+        for (JsonNode node : root) {
+            String id = textOrNull(node.path("id"));
+            String name = textOrNull(node.path("name"));
+            if (id != null && name != null) {
+                stations.add(new Station(id, name));
+            }
+        }
+        return stations;
+    }
+
+    @Override
     public List<Departure> getDepartures(String stopId, int minutes) throws IOException, InterruptedException {
         String url = BASE_URL + "/stops/" + stopId + "/departures?duration=" + minutes;
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).GET().build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        JsonNode root = fetchJson(url);
 
-        JsonNode root = mapper.readTree(response.body());
         List<Departure> departures = new ArrayList<>();
         for (JsonNode node : root.path("departures")) {
             Departure departure = toDeparture(node);
@@ -36,6 +54,12 @@ public class BvgApiService implements DepartureService {
             }
         }
         return departures;
+    }
+
+    private JsonNode fetchJson(String url) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).GET().build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        return mapper.readTree(response.body());
     }
 
     private Departure toDeparture(JsonNode node) {
