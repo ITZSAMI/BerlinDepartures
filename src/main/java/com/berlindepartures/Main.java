@@ -1,20 +1,19 @@
 package com.berlindepartures;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import com.berlindepartures.model.Departure;
+import com.berlindepartures.service.BvgApiService;
+
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        String url = "https://v6.bvg.transport.rest/stops/900100003/departures?duration=10";
+        // S+U Alexanderplatz has the BVG stop ID 900100003
+        BvgApiService api = new BvgApiService();
+        List<Departure> departures = api.getDepartures("900100003", 10);
 
-        HttpClient client = HttpClient.newHttpClient();
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).GET().build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-        System.out.println("Status: " + response.statusCode());
-        System.out.println(response.body());
+        for (Departure d : departures) {
+            System.out.println(d.getLineName() + " to " + d.getDirection()
+                    + " | delay: " + d.getDelayMinutes() + " min");
+        }
     }
-
 }
