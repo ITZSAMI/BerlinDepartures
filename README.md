@@ -6,7 +6,7 @@ Berlin Departures is a Java console application that shows live public transport
 
 The project was developed as the individual assignment for **B202 Advanced Programming** at Gisma University of Applied Sciences, with the aim of applying object-oriented programming principles to a real-world problem.
 
-**Video demonstration:** _link to be added_
+**Video demonstration:** (https://drive.google.com/file/d/1U860_Y85UsXN84-33WFQyEhx_GyK1LON/view?usp=sharing)
 
 ## Features
 
