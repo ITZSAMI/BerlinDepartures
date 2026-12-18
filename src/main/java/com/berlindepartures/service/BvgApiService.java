@@ -27,14 +27,18 @@ public class BvgApiService implements DepartureService {
     @Override
     public List<Station> searchStations(String query) throws IOException, InterruptedException {
         String encodedQuery = URLEncoder.encode(query, StandardCharsets.UTF_8);
-        String url = BASE_URL + "/locations?query=" + encodedQuery + "&results=5&addresses=false&poi=false";
+        String url = BASE_URL + "/locations?query=" + encodedQuery
+                + "&results=5&fuzzy=false&addresses=false&poi=false";
         JsonNode root = fetchJson(url);
 
         List<Station> stations = new ArrayList<>();
+        String lowerQuery = query.toLowerCase();
         for (JsonNode node : root) {
+            String type = textOrNull(node.path("type"));
             String id = textOrNull(node.path("id"));
             String name = textOrNull(node.path("name"));
-            if (id != null && name != null) {
+            if (("stop".equals(type) || "station".equals(type)) && id != null && name != null
+                    && name.toLowerCase().contains(lowerQuery)) {
                 stations.add(new Station(id, name));
             }
         }
@@ -59,6 +63,9 @@ public class BvgApiService implements DepartureService {
     private JsonNode fetchJson(String url) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url)).GET().build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IOException("BVG API returned status " + response.statusCode());
+        }
         return mapper.readTree(response.body());
     }
 
