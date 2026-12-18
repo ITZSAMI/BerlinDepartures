@@ -1,6 +1,7 @@
 package com.berlindepartures.service;
 
 import com.berlindepartures.model.Departure;
+import com.berlindepartures.model.TransportMode;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -13,13 +14,14 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-public class BvgApiService {
+public class BvgApiService implements DepartureService {
 
     private static final String BASE_URL = "https://v6.bvg.transport.rest";
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final JsonMapper mapper = JsonMapper.builder().build();
 
+    @Override
     public List<Departure> getDepartures(String stopId, int minutes) throws IOException, InterruptedException {
         String url = BASE_URL + "/stops/" + stopId + "/departures?duration=" + minutes;
         HttpRequest request = HttpRequest.newBuilder(URI.create(url)).GET().build();
@@ -28,17 +30,25 @@ public class BvgApiService {
         JsonNode root = mapper.readTree(response.body());
         List<Departure> departures = new ArrayList<>();
         for (JsonNode node : root.path("departures")) {
-            departures.add(toDeparture(node));
+            Departure departure = toDeparture(node);
+            if (departure != null) {
+                departures.add(departure);
+            }
         }
         return departures;
     }
-    private Departure toDeparture(JsonNode node){
+
+    private Departure toDeparture(JsonNode node) {
+        TransportMode mode = TransportMode.fromProduct(textOrNull(node.path("line").path("product")));
+        if (mode == null) {
+            return null;
+        }
+
         String lineName = textOrNull(node.path("line").path("name"));
-        String product = textOrNull(node.path("line").path("product"));
         String direction = textOrNull(node.path("direction"));
 
         String time = textOrNull(node.path("when"));
-        if (time == null){
+        if (time == null) {
             time = textOrNull(node.path("plannedWhen"));
         }
         OffsetDateTime departureTime = OffsetDateTime.parse(time);
@@ -47,16 +57,16 @@ public class BvgApiService {
         Integer delaySeconds;
         if (delayNode.isNumber()) {
             delaySeconds = delayNode.asInt();
-        }else {
+        } else {
             delaySeconds = null;
         }
 
         String platform = textOrNull(node.path("platform"));
 
-        return new Departure(lineName, product, direction, departureTime, delaySeconds, platform);
+        return new Departure(lineName, mode, direction, departureTime, delaySeconds, platform);
     }
 
-    private String textOrNull(JsonNode node){
+    private String textOrNull(JsonNode node) {
         if (node.isNull() || node.isMissingNode()) {
             return null;
         }

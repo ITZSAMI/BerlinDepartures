@@ -3,17 +3,18 @@ package com.berlindepartures.model;
 import java.time.OffsetDateTime;
 
 public class Departure {
+
     private final String lineName;
-    private final String product;
+    private final TransportMode mode;
     private final String direction;
     private final OffsetDateTime departureTime;
     private final Integer delaySeconds;
     private final String platform;
 
-    public Departure(String lineName, String product, String direction, OffsetDateTime departureTime, Integer delaySeconds, String platform) {
-
+    public Departure(String lineName, TransportMode mode, String direction,
+                     OffsetDateTime departureTime, Integer delaySeconds, String platform) {
         this.lineName = lineName;
-        this.product = product;
+        this.mode = mode;
         this.direction = direction;
         this.departureTime = departureTime;
         this.delaySeconds = delaySeconds;
@@ -24,8 +25,8 @@ public class Departure {
         return lineName;
     }
 
-    public String getProduct() {
-        return product;
+    public TransportMode getMode() {
+        return mode;
     }
 
     public String getDirection() {
@@ -49,8 +50,5 @@ public class Departure {
             return 0;
         }
         return delaySeconds / 60;
-
     }
 }
-
-

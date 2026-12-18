@@ -12,7 +12,7 @@ public class Main {
         List<Departure> departures = api.getDepartures("900100003", 10);
 
         for (Departure d : departures) {
-            System.out.println(d.getLineName() + " to " + d.getDirection()
+            System.out.println(d.getMode().label(d.getLineName()) + " to " + d.getDirection()
                     + " | delay: " + d.getDelayMinutes() + " min");
         }
     }
